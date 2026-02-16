@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   collection,
   query,
@@ -55,24 +55,22 @@ const Dashboard = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
   // 🔹 FETCH
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
     const q = query(
       collection(db, "transactions"),
       where("userId", "==", user.uid),
       orderBy("createdAt", "desc"),
-      limit(PAGE_SIZE),
     );
 
     const snapshot = await getDocs(q);
 
-    const data = snapshot.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
+    const data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
     }));
 
     setTransactions(data);
-    setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
-  };
+  }, [user]);
 
   // 🔹 LOAD MORE
   const loadMore = async () => {
@@ -101,8 +99,10 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    if (user) fetchTransactions();
-  }, [user]);
+    if (user) {
+      fetchTransactions();
+    }
+  }, [user, fetchTransactions]);
 
   // 🔹 DELETE
   const handleDelete = async (id) => {
